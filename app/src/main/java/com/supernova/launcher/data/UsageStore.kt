@@ -28,9 +28,14 @@ object UsageKeys {
     // "userSerial/pkg/cls=count" entries, for most-used sort.
     val launchCounts: Preferences.Key<Set<String>> = stringSetPreferencesKey("launch_counts")
 
-    // "key=epochMillis" for the most recently opened apps (the drawer's
-    // recents row).
+    // "key=epochMillis" for the most recently opened apps (search's
+    // recents, and the Recently used sort).
     val recentLaunches: Preferences.Key<Set<String>> = stringSetPreferencesKey("recent_launches")
+
+    // "key=epochMillis" entries, for the drawer's top row: when each app's
+    // frecency will have decayed to 1 (Frecency). Never in the main store,
+    // so not in `all`.
+    val frecency: Preferences.Key<Set<String>> = stringSetPreferencesKey("frecency")
 
     // The last shown dock page for dockRememberPosition. Positional state,
     // not configuration.

@@ -103,7 +103,8 @@ class LauncherViewModel(
     // Launch counts for most-used sort; device-local, collected eagerly.
     private var launchCounts: Map<String, Int> = emptyMap()
     private var recentLaunches: List<String> = emptyList()
-    // Bumped whenever either of those moves. Launches stay out of state (each
+    private var frecentApps: List<String> = emptyList()
+    // Bumped whenever any of those moves. Launches stay out of state (each
     // would re-render every screen), so the rows that list them - the
     // drawer's frequent row, the feed's - watch this to catch up while open.
     private val launches = MutableStateFlow(0)
@@ -319,7 +320,7 @@ class LauncherViewModel(
                 }
             } }
         }
-        // Both flows re-emit on every store write; only a real move counts.
+        // These flows re-emit on every store write; only a real move counts.
         viewModelScope.launch {
             preferences.launchCountsFlow.distinctUntilChanged().collect {
                 launchCounts = it
@@ -338,6 +339,12 @@ class LauncherViewModel(
         viewModelScope.launch {
             preferences.recentLaunchesFlow.distinctUntilChanged().collect {
                 recentLaunches = it
+                launches.value += 1
+            }
+        }
+        viewModelScope.launch {
+            preferences.frecentAppsFlow.distinctUntilChanged().collect {
+                frecentApps = it
                 launches.value += 1
             }
         }
@@ -1359,11 +1366,13 @@ class LauncherViewModel(
     private fun sortedApps(apps: List<LaunchableApp>): List<LaunchableApp> =
         DrawerOrder.sorted(apps, state.value.prefs.drawerSort, usage())
 
-    private fun usage(): AppUsage = AppUsage(launchCounts, recentLaunches, ::hiddenKey)
+    private fun usage(): AppUsage = AppUsage(launchCounts, recentLaunches, frecentApps, ::hiddenKey)
 
-    // The apps opened most recently (search's row of them, and the drawer's
-    // top row). Until there is any recency to go on, the most-launched stand
-    // in.
+    // The drawer's top row: the apps opened both often and lately.
+    fun topRowApps(limit: Int): List<LaunchableApp> = DrawerOrder.topRow(visibleApps(), usage(), limit)
+
+    // The apps opened most recently (search's row of them). Until there is
+    // any recency to go on, the most-launched stand in.
     fun recentApps(limit: Int): List<LaunchableApp> = DrawerOrder.recentRow(visibleApps(), usage(), limit)
 
     // The empty search window's apps: a row of the recent ones, or with a

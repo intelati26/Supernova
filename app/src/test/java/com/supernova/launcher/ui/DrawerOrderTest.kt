@@ -4,7 +4,7 @@ import com.supernova.launcher.data.LaunchableApp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// The drawer list's orders and the top row's.
+// The drawer list's orders, the top row's and search's recent row's.
 class DrawerOrderTest {
 
     private fun app(label: String, installed: Long = 0L) = LaunchableApp(
@@ -22,8 +22,15 @@ class DrawerOrderTest {
     private val zoom = app("Zoom", installed = 20)
     private val apps = listOf(zoom, maps, camera, bank)
 
-    private fun usage(counts: Map<LaunchableApp, Int> = emptyMap(), recent: List<LaunchableApp> = emptyList()) =
-        AppUsage(counts.mapKeys { it.key.packageName }, recent.map { it.packageName }) { it.packageName }
+    private fun topRow(usage: AppUsage, limit: Int) = labels(DrawerOrder.topRow(apps, usage, limit))
+
+    private fun usage(
+        counts: Map<LaunchableApp, Int> = emptyMap(),
+        recent: List<LaunchableApp> = emptyList(),
+        frecent: List<LaunchableApp> = emptyList()
+    ) = AppUsage(
+        counts.mapKeys { it.key.packageName }, recent.map { it.packageName }, frecent.map { it.packageName }
+    ) { it.packageName }
 
     private fun labels(list: List<LaunchableApp>) = list.map { it.label }
 
@@ -66,15 +73,31 @@ class DrawerOrderTest {
         )
     }
 
+    // An app no longer in the list (hidden, uninstalled) takes no place.
     @Test
-    fun topRowTakesTheRecentAppsInRecencyOrder() {
+    fun topRowGoesByFrecencyNotByRecencyOrCount() {
+        val used = usage(
+            counts = mapOf(camera to 9), recent = listOf(zoom, bank, maps),
+            frecent = listOf(app("Gone"), maps, camera, zoom)
+        )
+        assertEquals(listOf("maps", "Camera"), topRow(used, limit = 2))
+    }
+
+    @Test
+    fun topRowIsTheMostUsedWithoutFrecencyAndEmptyWithoutHistory() {
+        assertEquals(listOf("maps", "Camera"), topRow(usage(counts = mapOf(camera to 2, maps to 5)), limit = 4))
+        assertEquals(emptyList<String>(), topRow(usage(), limit = 4))
+    }
+
+    @Test
+    fun recentRowTakesTheRecentAppsInRecencyOrder() {
         val used = usage(counts = mapOf(camera to 9), recent = listOf(zoom, bank, maps))
         assertEquals(listOf("Zoom", "Bank"), row(used, limit = 2))
     }
 
     // Before anything was opened recently, the most opened stand in.
     @Test
-    fun topRowFallsBackToMostUsedWithoutRecents() {
+    fun recentRowFallsBackToMostUsedWithoutRecents() {
         val used = usage(counts = mapOf(camera to 2, maps to 5))
         assertEquals(listOf("maps", "Camera"), row(used, limit = 4))
     }
