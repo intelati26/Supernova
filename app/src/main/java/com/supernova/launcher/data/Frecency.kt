@@ -16,7 +16,7 @@ object Frecency {
 
     // Firefox gives a page 30 days. Apps are opened far more often than any
     // one page: at 30 days a dropped habit would hold its place for months.
-    const val HALF_LIFE_MS = 7L * 24 * 60 * 60 * 1000
+    const val HALF_LIFE_MS = 4L * 24 * 60 * 60 * 1000
 
     // The most launches an app from before frecency was kept starts out with.
     // Its count is for all time, and says nothing of when they happened.
