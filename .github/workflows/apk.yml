@@ -14,6 +14,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # One key for every build, so each installs over the last.
+      - env:
+          KEY: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::warning::No DEBUG_KEYSTORE secret: signed with a throwaway key"
+            exit 0
+          fi
+          mkdir -p ~/.android
+          echo "$KEY" | base64 -d > ~/.android/debug.keystore
       - run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
           ./gradlew :app:assembleOfflineDebug
