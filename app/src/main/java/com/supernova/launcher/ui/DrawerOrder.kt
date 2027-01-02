@@ -3,19 +3,21 @@ package com.supernova.launcher.ui
 import com.supernova.launcher.data.LabelOrder
 import com.supernova.launcher.data.LaunchableApp
 
-// What the drawer knows about how its apps get used: launch counts and the
-// recently opened apps (newest first), both by app key.
+// What the drawer knows about how its apps get used: launch counts, the
+// recently opened apps (newest first) and the apps by frecency (highest
+// first), all by app key.
 class AppUsage(
     val launchCounts: Map<String, Int>,
     val recent: List<String>,
+    val frecent: List<String>,
     val keyOf: (LaunchableApp) -> String
 ) {
     fun count(app: LaunchableApp): Int = launchCounts[keyOf(app)] ?: 0
 }
 
 // The drawer's orders: the app list by DrawerSort, the top row by how
-// recently its apps were opened. Apps level on the measure keep name order (LabelOrder), so a
-// list never shuffles between two opens.
+// often and how recently its apps were opened. Apps level on the measure keep
+// name order (LabelOrder), so a list never shuffles between two opens.
 object DrawerOrder {
 
     fun sorted(apps: List<LaunchableApp>, sort: DrawerSort, usage: AppUsage): List<LaunchableApp> =
@@ -27,7 +29,14 @@ object DrawerOrder {
             DrawerSort.RECENTLY_USED -> recentlyUsed(apps, usage)
         }
 
-    // Up to `limit` apps for the row over the list: the apps opened most
+    // Up to `limit` apps for the drawer's row over the list: the apps opened
+    // both often and lately (Frecency), highest first.
+    fun topRow(apps: List<LaunchableApp>, usage: AppUsage, limit: Int): List<LaunchableApp> {
+        val byKey = apps.associateBy(usage.keyOf)
+        return usage.frecent.mapNotNull { byKey[it] }.take(limit).ifEmpty { mostUsedRow(apps, usage, limit) }
+    }
+
+    // Up to `limit` apps for search's row: the apps opened most
     // recently. Until there is any recency to go on, the most launched
     // stand in.
     fun recentRow(apps: List<LaunchableApp>, usage: AppUsage, limit: Int): List<LaunchableApp> {

@@ -18,7 +18,7 @@ class SearchAppTabsTest {
     private fun key(app: LaunchableApp) = "${app.userSerial}/${app.packageName}"
 
     private fun usage(counts: Map<LaunchableApp, Int> = emptyMap(), recent: List<LaunchableApp> = emptyList()) =
-        AppUsage(counts.mapKeys { key(it.key) }, recent.map(::key), ::key)
+        AppUsage(counts.mapKeys { key(it.key) }, recent.map(::key), emptyList(), ::key)
 
     private fun tab(tab: SearchAppTab, apps: List<LaunchableApp>, usage: AppUsage = usage(), limit: Int = 10) =
         SearchAppTabs.apps(tab, apps, usage, now, limit).map { it.label }

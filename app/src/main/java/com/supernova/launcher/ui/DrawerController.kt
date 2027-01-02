@@ -494,7 +494,7 @@ class DrawerController(
 
     // Whether the All tab's header holds the top row (updateFrequentRow).
     private fun allTopRowShows(prefs: LauncherPrefs): Boolean =
-        prefs.drawerFrequentRow && viewModel.recentApps(columnCount(prefs)).isNotEmpty()
+        prefs.drawerFrequentRow && viewModel.topRowApps(columnCount(prefs)).isNotEmpty()
 
     // The header a tab's list shows when it is at most the sort strip: any
     // group tab, and the All tab without its top row. Null for no strip.
@@ -2624,10 +2624,10 @@ class DrawerController(
             setFrequentRowVisible(prefs, false, list = !searching)
             return
         }
-        // The top row: the recently opened apps, labelled, one per grid
-        // column.
+        // The top row: the apps opened often and lately, labelled, one per
+        // grid column.
         val columns = columnCount(prefs)
-        val apps = viewModel.recentApps(columns)
+        val apps = viewModel.topRowApps(columns)
         if (apps.isEmpty()) {
             setFrequentRowVisible(prefs, false, list = true)
             return

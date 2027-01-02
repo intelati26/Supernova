@@ -312,14 +312,29 @@ class LauncherPreferences(private val context: Context) {
             .map { it.substringBeforeLast('=') }
     }
 
+    // App keys, highest frecency first.
+    val frecentAppsFlow: Flow<List<String>> = context.supernovaUsageStore.data
+        .map { Frecency.ranked(frecencyValues(it)) }
+
+    private fun frecencyValues(prefs: Preferences): Map<String, Long> = Frecency.values(
+        stored = prefs[UsageKeys.frecency].orEmpty(),
+        launchCounts = prefs[UsageKeys.launchCounts].orEmpty(),
+        recentLaunches = prefs[UsageKeys.recentLaunches].orEmpty()
+    )
+
     suspend fun recordLaunch(key: String) {
         context.supernovaUsageStore.edit { prefs ->
+            val now = System.currentTimeMillis()
+            // Before the count and the recents move: they seed the values.
+            val frecency = frecencyValues(prefs)
+            prefs[UsageKeys.frecency] =
+                Frecency.encode(frecency + (key to Frecency.launched(frecency[key], now)))
             val current = prefs[UsageKeys.launchCounts].orEmpty()
             val existing = current.firstOrNull { it.substringBeforeLast('=') == key }
             val count = existing?.substringAfterLast('=')?.toIntOrNull() ?: 0
             prefs[UsageKeys.launchCounts] = (current - setOfNotNull(existing)) + "$key=${count + 1}"
             val recents = prefs[UsageKeys.recentLaunches].orEmpty()
-                .filterNot { it.substringBeforeLast('=') == key } + "$key=${System.currentTimeMillis()}"
+                .filterNot { it.substringBeforeLast('=') == key } + "$key=$now"
             prefs[UsageKeys.recentLaunches] = recents
                 .sortedByDescending { it.substringAfterLast('=').toLongOrNull() ?: 0L }
                 .take(RECENT_LAUNCHES_MAX)
